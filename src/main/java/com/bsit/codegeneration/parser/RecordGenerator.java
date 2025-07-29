@@ -1,0 +1,144 @@
+package com.bsit.codegeneration.parser;
+
+import com.bsit.codegeneration.model.*;
+import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.Modifier;
+import com.github.javaparser.ast.body.*;
+import com.github.javaparser.ast.stmt.BlockStmt;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.*;
+
+public class RecordGenerator {
+
+    public static void generateRecord(String tableName, ResultSet columns, DatabaseConfig dbConfig,
+                                      TargetConfig target, RecordConfig recordConfig) throws SQLException, IOException {
+
+        NamingStrategyConfig naming = dbConfig.getNamingStrategy();
+        String rawClassName = stripPrefix(tableName, naming.getStripPrefixes());
+        String className = toCamelCase(rawClassName, naming.getUppercaseAcronyms(), true);
+
+        CompilationUnit cu = new CompilationUnit();
+        String packageName = target.getBasePackage() + "." + recordConfig.getPackageName();
+        cu.setPackageDeclaration(packageName);
+
+        // Prepare record declaration
+        RecordDeclaration record = new RecordDeclaration()
+                .setName(className)
+                .addModifier(Modifier.Keyword.PUBLIC);
+        cu.addType(record);
+
+        // Map to hold fields for builder use
+        Map<String, String> fields = new LinkedHashMap<>();
+        Set<String> seen = new HashSet<>();
+
+        while (columns.next()) {
+            String colName = columns.getString("COLUMN_NAME");
+            if (!seen.add(colName)) continue;
+
+            String fieldName = toCamelCase(colName, naming.getUppercaseAcronyms(), false);
+            String dbType = columns.getString("TYPE_NAME");
+            String javaType = mapDbTypeToJava(dbType, recordConfig.isUseJavaTime());
+
+            record.addParameter(javaType, fieldName);
+            fields.put(fieldName, javaType);
+        }
+
+        // Add static builder class
+        if (recordConfig.isBuilderPattern()) {
+            ClassOrInterfaceDeclaration builder = new ClassOrInterfaceDeclaration()
+                    .setName("Builder")
+                    .setPublic(true)
+                    .setStatic(true);
+
+            // Add fields to Builder class
+            for (Map.Entry<String, String> entry : fields.entrySet()) {
+                builder.addField(entry.getValue(), entry.getKey(), Modifier.Keyword.PRIVATE);
+            }
+
+            // Add setlter-style builder methods
+            for (Map.Entry<String, String> entry : fields.entrySet()) {
+                String fieldName = entry.getKey();
+                String fieldType = entry.getValue();
+
+                MethodDeclaration method = builder.addMethod(fieldName, Modifier.Keyword.PUBLIC);
+                method.setType("Builder");
+                method.addParameter(fieldType, fieldName);
+                method.setBody(new BlockStmt()
+                        .addStatement("this." + fieldName + " = " + fieldName + ";")
+                        .addStatement("return this;"));
+            }
+
+            // Build method
+            String constructorParams = String.join(", ", fields.keySet());
+            MethodDeclaration build = builder.addMethod("build", Modifier.Keyword.PUBLIC);
+            build.setType(className);
+            build.setBody(new BlockStmt()
+                    .addStatement("return new " + className + "(" + constructorParams + ");"));
+
+            // Add builder to record
+            record.addMember(builder);
+        }
+
+        // Write to file
+        Path outputPath = Paths.get(target.getOutputDirectory(), packageName.replace('.', '/'), className + ".java");
+        Files.createDirectories(outputPath.getParent());
+        Files.writeString(outputPath, cu.toString());
+
+        System.out.println(" Generated Record with Builder: " + outputPath);
+    }
+
+    private static String stripPrefix(String name, List<String> prefixes) {
+        for (String prefix : prefixes) {
+            if (name.startsWith(prefix)) return name.substring(prefix.length());
+        }
+        return name;
+    }
+
+    private static String toCamelCase(String name, List<String> acronyms, boolean capitalizeFirst) {
+        if (name == null || name.isEmpty()) return name;
+        int leadingUnderscores = 0;
+        int trailingUnderscores = 0;
+
+        while (leadingUnderscores < name.length() && name.charAt(leadingUnderscores) == '_') {
+            leadingUnderscores++;
+        }
+        while (trailingUnderscores < name.length() &&
+                name.charAt(name.length() - 1 - trailingUnderscores) == '_') {
+            trailingUnderscores++;
+        }
+
+        String trimmed = name.substring(leadingUnderscores, name.length() - trailingUnderscores);
+        String[] parts = trimmed.toLowerCase().split("_+");
+
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
+            if (part.isEmpty()) continue;
+
+            if (acronyms.contains(part.toUpperCase())) {
+                result.append(part.toUpperCase());
+            } else if (i == 0 && !capitalizeFirst) {
+                result.append(part);
+            } else {
+                result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            }
+        }
+        return "_".repeat(leadingUnderscores) + result + "_".repeat(trailingUnderscores);
+    }
+
+
+    private static String mapDbTypeToJava(String dbType, boolean useJavaTime) {
+        dbType = dbType.toUpperCase();
+        return switch (dbType) {
+            case "VARCHAR", "VARCHAR2", "CHAR", "TEXT", "CLOB" -> "String";
+            case "NUMBER", "DECIMAL", "NUMERIC", "FLOAT", "INT", "INTEGER" -> "Long";
+            case "DATE", "TIMESTAMP" -> useJavaTime ? "java.time.LocalDateTime" : "java.util.Date";
+            default -> "String";
+        };
+    }
+}
