@@ -10,6 +10,27 @@ public class PojoConfig {
     private boolean useJavaTime;
     private boolean addBuilderPattern;
     private boolean validationAnnotations;
+    private boolean includeRelationships;
+    private boolean includeReverseRelationships;
+    private boolean removeForeignKeyIdFields;
+	public boolean isRemoveForeignKeyIdFields() {
+		return removeForeignKeyIdFields;
+	}
+	public void setRemoveForeignKeyIdFields(boolean removeForeignKeyIdFields) {
+		this.removeForeignKeyIdFields = removeForeignKeyIdFields;
+	}
+	public boolean isIncludeRelationships() {
+		return includeRelationships;
+	}
+	public void setIncludeRelationships(boolean includeRelationships) {
+		this.includeRelationships = includeRelationships;
+	}
+	public boolean isIncludeReverseRelationships() {
+		return includeReverseRelationships;
+	}
+	public void setIncludeReverseRelationships(boolean includeReverseRelationships) {
+		this.includeReverseRelationships = includeReverseRelationships;
+	}
 	public boolean isGenerate() {
 		return generate;
 	}

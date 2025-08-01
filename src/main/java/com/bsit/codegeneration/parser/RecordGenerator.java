@@ -25,13 +25,11 @@ public class RecordGenerator {
         String packageName = target.getBasePackage() + "." + recordConfig.getPackageName();
         cu.setPackageDeclaration(packageName);
 
-        // Prepare record declaration
         RecordDeclaration record = new RecordDeclaration()
                 .setName(className)
                 .addModifier(Modifier.Keyword.PUBLIC);
         cu.addType(record);
 
-        // Map to hold fields for builder use
         Map<String, String> fields = new LinkedHashMap<>();
         Set<String> seen = new HashSet<>();
 
@@ -47,19 +45,19 @@ public class RecordGenerator {
             fields.put(fieldName, javaType);
         }
 
-        // Add static builder class
+
         if (recordConfig.isBuilderPattern()) {
             ClassOrInterfaceDeclaration builder = new ClassOrInterfaceDeclaration()
                     .setName("Builder")
                     .setPublic(true)
                     .setStatic(true);
 
-            // Add fields to Builder class
+           
             for (Map.Entry<String, String> entry : fields.entrySet()) {
                 builder.addField(entry.getValue(), entry.getKey(), Modifier.Keyword.PRIVATE);
             }
 
-            // Add setlter-style builder methods
+        
             for (Map.Entry<String, String> entry : fields.entrySet()) {
                 String fieldName = entry.getKey();
                 String fieldType = entry.getValue();
@@ -72,18 +70,17 @@ public class RecordGenerator {
                         .addStatement("return this;"));
             }
 
-            // Build method
             String constructorParams = String.join(", ", fields.keySet());
             MethodDeclaration build = builder.addMethod("build", Modifier.Keyword.PUBLIC);
             build.setType(className);
             build.setBody(new BlockStmt()
-                    .addStatement("return new " + className + "(" + constructorParams + ");"));
+            .addStatement("return new " + className + "(" + constructorParams + ");"));
 
-            // Add builder to record
+   
             record.addMember(builder);
         }
 
-        // Write to file
+
         Path outputPath = Paths.get(target.getOutputDirectory(), packageName.replace('.', '/'), className + ".java");
         Files.createDirectories(outputPath.getParent());
         Files.writeString(outputPath, cu.toString());

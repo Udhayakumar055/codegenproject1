@@ -2,12 +2,11 @@ package com.bsit.codegeneration.parser;
 
 import com.bsit.codegeneration.model.DatabaseConfig;
 import com.bsit.codegeneration.model.TargetConfig;
-import com.github.javaparser.StaticJavaParser;
+import com.bsit.codegeneration.util.Relationship;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.body.*;
 import com.github.javaparser.ast.expr.*;
-import com.github.javaparser.ast.stmt.BlockStmt;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -17,7 +16,8 @@ import java.util.*;
 
 public class DaoGenerator {
 
-    public static void generateDao(String tableName, ResultSet columns, DatabaseConfig dbConfig, TargetConfig target) throws SQLException, IOException {
+    public static void generateDao(String tableName, ResultSet columns, DatabaseConfig dbConfig, TargetConfig target,
+                                   List<Relationship> relationships, List<Relationship> reverseRelationships) throws SQLException, IOException {
         String rawClassName = stripPrefix(tableName, dbConfig.getNamingStrategy().getStripPrefixes());
         String className = toCamelCase(rawClassName, dbConfig.getNamingStrategy().getUppercaseAcronyms(), true);
         String recordClassName = className;
@@ -33,9 +33,10 @@ public class DaoGenerator {
         cu.addImport("org.jdbi.v3.sqlobject.customizer.Bind");
         cu.addImport("org.jdbi.v3.sqlobject.customizer.BindBean");
         cu.addImport("org.jdbi.v3.sqlobject.config.RegisterRowMapper");
+        cu.addImport("java.util.*");
+
         cu.addImport(target.getBasePackage() + "." + target.getRecordPackage() + "." + recordClassName);
         cu.addImport(target.getBasePackage() + "." + target.getMapperPackage() + "." + className + "Mapper");
-        cu.addImport("java.util.*");
 
         ClassOrInterfaceDeclaration dao = cu.addInterface(daoClassName).addModifier(Modifier.Keyword.PUBLIC);
         dao.addAnnotation(new SingleMemberAnnotationExpr(
@@ -50,7 +51,6 @@ public class DaoGenerator {
         while (columns.next()) {
             String fieldName = columns.getString("COLUMN_NAME");
             fieldNames.add(fieldName);
-
             if (idField == null && fieldName.equalsIgnoreCase("id")) {
                 idField = fieldName;
                 idType = mapDbTypeToJava(columns.getString("TYPE_NAME"));
@@ -79,6 +79,58 @@ public class DaoGenerator {
                 "DELETE FROM " + tableName + " WHERE id = :id",
                 List.of(new Parameter().setType(idType).setName("id"))));
 
+        Set<String> generatedMethods = new HashSet<>();
+
+        for (Relationship rel : relationships) {
+            String relatedClass = toCamelCase(stripPrefix(rel.getRelatedTable(), dbConfig.getNamingStrategy().getStripPrefixes()), dbConfig.getNamingStrategy().getUppercaseAcronyms(), true);
+            cu.addImport(target.getBasePackage() + "." + target.getRecordPackage() + "." + relatedClass);
+
+            if (rel.getType() == Relationship.Type.MANY_TO_MANY) {
+                String joinTable = rel.getJoinTableName();
+                String methodName = "find" + relatedClass + "sBy" + toCamelCase(className + "Id", List.of(), true);
+                String returnType = "List<" + relatedClass + ">";
+                String sql = "SELECT t.* FROM " + rel.getRelatedTable() + " t JOIN " + joinTable + " j ON t." + rel.getPkColumn() + " = j." + rel.getPkColumn() +
+                        " WHERE j." + rel.getFkColumn() + " = :id";
+
+                if (generatedMethods.add(methodName)) {
+                    dao.addMember(method(methodName, returnType, sql,
+                            List.of(new Parameter().setType("Long").setName("id"))));
+                }
+
+                String reverseMethod = "find" + className + "sBy" + toCamelCase(relatedClass + "Id", List.of(), true);
+                String reverseSql = "SELECT t.* FROM " + tableName + " t JOIN " + joinTable + " j ON t.id = j." + rel.getFkColumn() +
+                        " WHERE j." + rel.getPkColumn() + " = :id";
+
+                if (generatedMethods.add(reverseMethod)) {
+                    dao.addMember(method(reverseMethod, "List<" + className + ">", reverseSql,
+                            List.of(new Parameter().setType("Long").setName("id"))));
+                }
+
+            } else {
+                String methodName = "find" + relatedClass + "sBy" + toCamelCase(rel.getFkColumn(), List.of(), true);
+                String returnType = "List<" + relatedClass + ">";
+                String sql = "SELECT * FROM " + rel.getRelatedTable() + " WHERE " + rel.getFkColumn() + " = :" + rel.getFkColumn();
+
+                if (generatedMethods.add(methodName)) {
+                    dao.addMember(method(methodName, returnType, sql,
+                            List.of(new Parameter().setType("Long").setName(rel.getFkColumn()))));
+                }
+            }
+        }
+
+        for (Relationship rel : reverseRelationships) {
+            String relatedClass = toCamelCase(stripPrefix(rel.getRelatedTable(), dbConfig.getNamingStrategy().getStripPrefixes()), dbConfig.getNamingStrategy().getUppercaseAcronyms(), true);
+            cu.addImport(target.getBasePackage() + "." + target.getRecordPackage() + "." + relatedClass);
+            String methodName = "find" + relatedClass + "sBy" + toCamelCase(rel.getFkColumn(), List.of(), true);
+            String returnType = "List<" + relatedClass + ">";
+            String sql = "SELECT * FROM " + rel.getRelatedTable() + " WHERE " + rel.getFkColumn() + " = :" + rel.getFkColumn();
+
+            if (generatedMethods.add(methodName)) {
+                dao.addMember(method(methodName, returnType, sql,
+                        List.of(new Parameter().setType("Long").setName(rel.getFkColumn()))));
+            }
+        }
+
         Path outputPath = Paths.get(target.getOutputDirectory(), packageName.replace(".", "/"), daoClassName + ".java");
         Files.createDirectories(outputPath.getParent());
         Files.writeString(outputPath, cu.toString());
@@ -88,8 +140,8 @@ public class DaoGenerator {
         MethodDeclaration m = new MethodDeclaration();
         m.setName(name).setType(returnType).addModifier(Modifier.Keyword.PUBLIC);
         m.setBody(null);
-
         m.addAnnotation(new SingleMemberAnnotationExpr(new Name("SqlQuery"), new StringLiteralExpr(sql)));
+
         for (Parameter p : params) {
             p.addAnnotation(new SingleMemberAnnotationExpr(new Name("Bind"), new StringLiteralExpr(p.getNameAsString())));
             m.addParameter(p);

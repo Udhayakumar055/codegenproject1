@@ -2,12 +2,12 @@ generator:
   name: "CustomCodeGen"
 
   database:
-    dialect: "Oracle"
-    driver: "oracle.jdbc.OracleDriver"
-    url: "jdbc:oracle:thin:@BSIT_SRV01:1521:fin"
-    user: "FG_DEMO_IR"
-    password: "FG_DEMO_IR"
-    schema: "FG_DEMO_IR"
+    dialect: "PostgreSQL"
+    driver: "org.postgresql.Driver"
+    url: "jdbc:postgresql://localhost:5433/postgres"
+    user: "postgres"
+    password: "root"
+    schema: "public"
     includes:
       - ".*"
     excludes:
@@ -37,6 +37,9 @@ generator:
     strip-prefixes: ["tbl_", "v_"]
     annotations:
       - "javax.validation.constraints.NotNull"
+    include-relationships: true
+    include-reverse-relationships: true
+    remove-foreign-key-id-fields: true
 
   pojo:
     generate: true
@@ -47,6 +50,9 @@ generator:
     use-java-time: true
     add-builder-pattern: true
     validation-annotations: false
+    include-relationships: true
+    include-reverse-relationships: true
+    remove-foreign-key-id-fields: true
 
   record:
     generate: true
@@ -56,6 +62,9 @@ generator:
     use-java-time: true
     annotations:
       - "javax.validation.constraints.NotNull"
+    include-relationships: true
+    include-reverse-relationships: true
+    remove-foreign-key-id-fields: true
 
   dao:
     generate: true

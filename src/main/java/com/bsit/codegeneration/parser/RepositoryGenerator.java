@@ -29,22 +29,21 @@ public class RepositoryGenerator {
         String packageName = target.getBasePackage() + "." + target.getRepositoryPackage();
         cu.setPackageDeclaration(packageName);
 
-        // Imports
         cu.addImport("org.jdbi.v3.core.Jdbi");
         cu.addImport("java.util.*");
         cu.addImport(target.getBasePackage() + "." + target.getDaoPackage() + "." + daoClass);
         cu.addImport(target.getBasePackage() + "." + target.getRecordPackage() + "." + recordClass);
 
-        // Class declaration
+        
         ClassOrInterfaceDeclaration repo = cu.addClass(repoClass).setPublic(true);
         FieldDeclaration jdbiField = repo.addField("Jdbi", "jdbi", Modifier.Keyword.PRIVATE, Modifier.Keyword.FINAL);
 
-        // Constructor
+        
         ConstructorDeclaration constructor = repo.addConstructor(Modifier.Keyword.PUBLIC);
         constructor.addParameter("Jdbi", "jdbi");
         constructor.setBody(new BlockStmt().addStatement("this.jdbi = jdbi;"));
 
-        // Detect ID type from columns
+      
         String idField = "id";
         String idType = "Long";
         List<String> fieldNames = new ArrayList<>();
@@ -57,41 +56,41 @@ public class RepositoryGenerator {
             }
         }
 
-        // findAll
+    
         repo.addMethod("getAll" + className + "s", Modifier.Keyword.PUBLIC)
             .setType("List<" + recordClass + ">")
             .setBody(new BlockStmt().addStatement(
                 new ReturnStmt("jdbi.withExtension(" + daoClass + ".class, " + daoClass.toLowerCase() + " -> " + daoClass.toLowerCase() + ".findAll())")));
 
-        // findById
+    
         MethodDeclaration findById = repo.addMethod("get" + className + "ById", Modifier.Keyword.PUBLIC);
         findById.setType("Optional<" + recordClass + ">");
         findById.addParameter(idType, "id");
         findById.setBody(new BlockStmt().addStatement(
                 new ReturnStmt("jdbi.withExtension(" + daoClass + ".class, dao -> dao.findById(id))")));
 
-        // insert (assuming record-based insert)
+        
         MethodDeclaration create = repo.addMethod("create" + className, Modifier.Keyword.PUBLIC);
         create.setType(idType);
         create.addParameter(recordClass, "entity");
         create.setBody(new BlockStmt().addStatement(
                 new ReturnStmt("jdbi.withExtension(" + daoClass + ".class, dao -> dao.insert(entity))")));
 
-        // update
+     
         MethodDeclaration update = repo.addMethod("update" + className, Modifier.Keyword.PUBLIC);
         update.setType("int");
         update.addParameter(recordClass, "entity");
         update.setBody(new BlockStmt().addStatement(
                 new ReturnStmt("jdbi.withExtension(" + daoClass + ".class, dao -> dao.update(entity))")));
 
-        // delete
+
         MethodDeclaration delete = repo.addMethod("delete" + className, Modifier.Keyword.PUBLIC);
         delete.setType("void");
         delete.addParameter(idType, "id");
         delete.setBody(new BlockStmt().addStatement(
                 "jdbi.useExtension(" + daoClass + ".class, dao -> dao.delete(id));"));
 
-        // Write to file
+       
         Path outputPath = Paths.get(target.getOutputDirectory(), packageName.replace(".", "/"), repoClass + ".java");
         Files.createDirectories(outputPath.getParent());
         Files.writeString(outputPath, cu.toString());

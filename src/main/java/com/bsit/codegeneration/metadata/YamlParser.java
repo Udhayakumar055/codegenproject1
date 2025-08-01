@@ -4,17 +4,17 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
-import org.yaml.snakeyaml.Yaml;
-
 import com.bsit.codegeneration.model.*;
 
+import org.yaml.snakeyaml.Yaml;
+
 public class YamlParser {
+
     public static void generate() throws Exception {
         Yaml yaml = new Yaml(new CustomGeneratorConstructor());
 
         try (InputStream input = Files.newInputStream(Paths.get("src/main/resources/generator.yml"))) {
             GeneratorConfig config = yaml.loadAs(input, GeneratorConfig.class);
-
             GeneratorSettings generator = config.getGenerator();
 
             DatabaseConfig dbConfig = generator.getDatabase();
