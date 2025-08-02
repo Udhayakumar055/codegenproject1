@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record FilmActor(String actorID, String filmID, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record FilmActor(String actorID, String filmID, java.time.LocalDateTime lastUpdate, Actor actor, Film film) {
 
     public static class Builder {
 
@@ -9,6 +11,10 @@ public record FilmActor(String actorID, String filmID, java.time.LocalDateTime l
         private String filmID;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private Actor actor;
+
+        private Film film;
 
         public Builder actorID(String actorID) {
             this.actorID = actorID;
@@ -25,8 +31,18 @@ public record FilmActor(String actorID, String filmID, java.time.LocalDateTime l
             return this;
         }
 
+        public Builder actor(Actor actor) {
+            this.actor = actor;
+            return this;
+        }
+
+        public Builder film(Film film) {
+            this.film = film;
+            return this;
+        }
+
         public FilmActor build() {
-            return new FilmActor(actorID, filmID, lastUpdate);
+            return new FilmActor(actorID, filmID, lastUpdate, actor, film);
         }
     }
 }

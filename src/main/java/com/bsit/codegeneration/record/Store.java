@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Store(String storeID, String managerStaffID, String addressID, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Store(String storeID, String managerStaffID, String addressID, java.time.LocalDateTime lastUpdate, Address address, Staff staff, List<Customer> customers, List<Inventory> inventorys) {
 
     public static class Builder {
 
@@ -11,6 +13,14 @@ public record Store(String storeID, String managerStaffID, String addressID, jav
         private String addressID;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private Address address;
+
+        private Staff staff;
+
+        private List<Customer> customers;
+
+        private List<Inventory> inventorys;
 
         public Builder storeID(String storeID) {
             this.storeID = storeID;
@@ -32,8 +42,28 @@ public record Store(String storeID, String managerStaffID, String addressID, jav
             return this;
         }
 
+        public Builder address(Address address) {
+            this.address = address;
+            return this;
+        }
+
+        public Builder staff(Staff staff) {
+            this.staff = staff;
+            return this;
+        }
+
+        public Builder customers(List<Customer> customers) {
+            this.customers = customers;
+            return this;
+        }
+
+        public Builder inventorys(List<Inventory> inventorys) {
+            this.inventorys = inventorys;
+            return this;
+        }
+
         public Store build() {
-            return new Store(storeID, managerStaffID, addressID, lastUpdate);
+            return new Store(storeID, managerStaffID, addressID, lastUpdate, address, staff, customers, inventorys);
         }
     }
 }

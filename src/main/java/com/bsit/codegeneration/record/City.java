@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record City(String cityID, String city, String countryID, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record City(String cityID, String city, String countryID, java.time.LocalDateTime lastUpdate, Country country, List<Address> addresss) {
 
     public static class Builder {
 
@@ -11,6 +13,10 @@ public record City(String cityID, String city, String countryID, java.time.Local
         private String countryID;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private Country country;
+
+        private List<Address> addresss;
 
         public Builder cityID(String cityID) {
             this.cityID = cityID;
@@ -32,8 +38,18 @@ public record City(String cityID, String city, String countryID, java.time.Local
             return this;
         }
 
+        public Builder country(Country country) {
+            this.country = country;
+            return this;
+        }
+
+        public Builder addresss(List<Address> addresss) {
+            this.addresss = addresss;
+            return this;
+        }
+
         public City build() {
-            return new City(cityID, city, countryID, lastUpdate);
+            return new City(cityID, city, countryID, lastUpdate, country, addresss);
         }
     }
 }

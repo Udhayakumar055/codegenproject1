@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Country(String countryID, String country, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Country(String countryID, String country, java.time.LocalDateTime lastUpdate, List<Country> countrys, List<City> citys) {
 
     public static class Builder {
 
@@ -9,6 +11,10 @@ public record Country(String countryID, String country, java.time.LocalDateTime 
         private String country;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private List<Country> countrys;
+
+        private List<City> citys;
 
         public Builder countryID(String countryID) {
             this.countryID = countryID;
@@ -25,8 +31,18 @@ public record Country(String countryID, String country, java.time.LocalDateTime 
             return this;
         }
 
+        public Builder countrys(List<Country> countrys) {
+            this.countrys = countrys;
+            return this;
+        }
+
+        public Builder citys(List<City> citys) {
+            this.citys = citys;
+            return this;
+        }
+
         public Country build() {
-            return new Country(countryID, country, lastUpdate);
+            return new Country(countryID, country, lastUpdate, countrys, citys);
         }
     }
 }

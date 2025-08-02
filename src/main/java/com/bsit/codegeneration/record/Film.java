@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Film(String filmID, String title, String description, String releaseYear, String languageID, String originalLanguageID, String rentalDuration, Long rentalRate, String length, Long replacementCost, String rating, String specialFeatures, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Film(String filmID, String title, String description, String releaseYear, String languageID, String originalLanguageID, String rentalDuration, Long rentalRate, String length, Long replacementCost, String rating, String specialFeatures, java.time.LocalDateTime lastUpdate, Language language, List<FilmActor> filmActors, List<FilmCategory> filmCategorys, List<Inventory> inventorys) {
 
     public static class Builder {
 
@@ -29,6 +31,14 @@ public record Film(String filmID, String title, String description, String relea
         private String specialFeatures;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private Language language;
+
+        private List<FilmActor> filmActors;
+
+        private List<FilmCategory> filmCategorys;
+
+        private List<Inventory> inventorys;
 
         public Builder filmID(String filmID) {
             this.filmID = filmID;
@@ -95,8 +105,28 @@ public record Film(String filmID, String title, String description, String relea
             return this;
         }
 
+        public Builder language(Language language) {
+            this.language = language;
+            return this;
+        }
+
+        public Builder filmActors(List<FilmActor> filmActors) {
+            this.filmActors = filmActors;
+            return this;
+        }
+
+        public Builder filmCategorys(List<FilmCategory> filmCategorys) {
+            this.filmCategorys = filmCategorys;
+            return this;
+        }
+
+        public Builder inventorys(List<Inventory> inventorys) {
+            this.inventorys = inventorys;
+            return this;
+        }
+
         public Film build() {
-            return new Film(filmID, title, description, releaseYear, languageID, originalLanguageID, rentalDuration, rentalRate, length, replacementCost, rating, specialFeatures, lastUpdate);
+            return new Film(filmID, title, description, releaseYear, languageID, originalLanguageID, rentalDuration, rentalRate, length, replacementCost, rating, specialFeatures, lastUpdate, language, filmActors, filmCategorys, inventorys);
         }
     }
 }

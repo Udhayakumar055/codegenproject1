@@ -1,11 +1,11 @@
 package com.bsit.codegeneration.parser;
 
 import com.bsit.codegeneration.model.*;
+import com.bsit.codegeneration.util.Relationship;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.body.*;
 import com.github.javaparser.ast.stmt.BlockStmt;
-
 import java.io.IOException;
 import java.nio.file.*;
 import java.sql.ResultSet;
@@ -15,7 +15,9 @@ import java.util.*;
 public class RecordGenerator {
 
     public static void generateRecord(String tableName, ResultSet columns, DatabaseConfig dbConfig,
-                                      TargetConfig target, RecordConfig recordConfig) throws SQLException, IOException {
+                                     TargetConfig target, RecordConfig recordConfig,
+                                     List<Relationship> relationships, List<Relationship> reverseRelationships)
+            throws SQLException, IOException {
 
         NamingStrategyConfig naming = dbConfig.getNamingStrategy();
         String rawClassName = stripPrefix(tableName, naming.getStripPrefixes());
@@ -25,6 +27,9 @@ public class RecordGenerator {
         String packageName = target.getBasePackage() + "." + recordConfig.getPackageName();
         cu.setPackageDeclaration(packageName);
 
+        // Add imports for List and related record types
+        cu.addImport("java.util.List");
+
         RecordDeclaration record = new RecordDeclaration()
                 .setName(className)
                 .addModifier(Modifier.Keyword.PUBLIC);
@@ -32,7 +37,9 @@ public class RecordGenerator {
 
         Map<String, String> fields = new LinkedHashMap<>();
         Set<String> seen = new HashSet<>();
+        Set<String> seenRelatedTables = new HashSet<>(); // Track related tables to avoid duplicates
 
+        // Add fields from table columns
         while (columns.next()) {
             String colName = columns.getString("COLUMN_NAME");
             if (!seen.add(colName)) continue;
@@ -45,6 +52,43 @@ public class RecordGenerator {
             fields.put(fieldName, javaType);
         }
 
+        // Combine relationships and reverse relationships to process together
+        List<Relationship> allRelationships = new ArrayList<>();
+        allRelationships.addAll(relationships);
+        allRelationships.addAll(reverseRelationships);
+
+        // Add fields for relationships, avoiding duplicates
+        for (Relationship rel : allRelationships) {
+            String relatedTable = rel.getRelatedTable();
+            if (seenRelatedTables.contains(relatedTable)) continue; // Skip if already processed
+            seenRelatedTables.add(relatedTable);
+
+            String relatedClass = toCamelCase(stripPrefix(relatedTable, naming.getStripPrefixes()),
+                    naming.getUppercaseAcronyms(), true);
+            cu.addImport(target.getBasePackage() + "." + recordConfig.getPackageName() + "." + relatedClass);
+
+            String fieldName;
+            String fieldType;
+            boolean isList = rel.getType() == Relationship.Type.ONE_TO_MANY || rel.getType() == Relationship.Type.MANY_TO_MANY;
+
+            // Determine field name and type based on relationship type
+            if (isList) {
+                fieldName = toCamelCase(relatedTable, naming.getUppercaseAcronyms(), false) + "s";
+                fieldType = "List<" + relatedClass + ">";
+            } else {
+                fieldName = toCamelCase(relatedTable, naming.getUppercaseAcronyms(), false);
+                fieldType = relatedClass;
+            }
+
+            // Check for existing field with same name (e.g., singular vs plural conflict)
+            if (fields.containsKey(fieldName)) {
+                // If field exists with different type, append suffix to avoid conflict
+                fieldName = isList ? fieldName : fieldName + "Ref";
+            }
+
+            record.addParameter(fieldType, fieldName);
+            fields.put(fieldName, fieldType);
+        }
 
         if (recordConfig.isBuilderPattern()) {
             ClassOrInterfaceDeclaration builder = new ClassOrInterfaceDeclaration()
@@ -52,12 +96,12 @@ public class RecordGenerator {
                     .setPublic(true)
                     .setStatic(true);
 
-           
+            // Add fields to builder
             for (Map.Entry<String, String> entry : fields.entrySet()) {
                 builder.addField(entry.getValue(), entry.getKey(), Modifier.Keyword.PRIVATE);
             }
 
-        
+            // Add setter methods to builder
             for (Map.Entry<String, String> entry : fields.entrySet()) {
                 String fieldName = entry.getKey();
                 String fieldType = entry.getValue();
@@ -70,16 +114,15 @@ public class RecordGenerator {
                         .addStatement("return this;"));
             }
 
+            // Add build method
             String constructorParams = String.join(", ", fields.keySet());
             MethodDeclaration build = builder.addMethod("build", Modifier.Keyword.PUBLIC);
             build.setType(className);
             build.setBody(new BlockStmt()
-            .addStatement("return new " + className + "(" + constructorParams + ");"));
+                    .addStatement("return new " + className + "(" + constructorParams + ");"));
 
-   
             record.addMember(builder);
         }
-
 
         Path outputPath = Paths.get(target.getOutputDirectory(), packageName.replace('.', '/'), className + ".java");
         Files.createDirectories(outputPath.getParent());
@@ -127,7 +170,6 @@ public class RecordGenerator {
         }
         return "_".repeat(leadingUnderscores) + result + "_".repeat(trailingUnderscores);
     }
-
 
     private static String mapDbTypeToJava(String dbType, boolean useJavaTime) {
         dbType = dbType.toUpperCase();

@@ -169,19 +169,57 @@ public class DtoGenerator {
     }
 
     private static String toCamelCase(String name, List<String> acronyms, boolean capitalizeFirst) {
-        String[] parts = name.toLowerCase().split("_+");
+        // Handle empty or null input
+        if (name == null || name.isEmpty()) {
+            return name;
+        }
+
+        // Preserve leading and trailing underscores
+        boolean hasLeadingUnderscore = name.startsWith("_");
+        boolean hasTrailingUnderscore = name.endsWith("_");
+        String cleanedName = name;
+        if (hasLeadingUnderscore) {
+            cleanedName = cleanedName.substring(1);
+        }
+        if (hasTrailingUnderscore) {
+            cleanedName = cleanedName.substring(0, cleanedName.length() - 1);
+        }
+
+        // Split on single underscores between words
+        String[] parts = cleanedName.toLowerCase().split("_");
         StringBuilder result = new StringBuilder();
+
+        // Add back leading underscore if present
+        if (hasLeadingUnderscore) {
+            result.append("_");
+        }
+
+        // Process each part
         for (int i = 0; i < parts.length; i++) {
             String part = parts[i];
-            if (part.isEmpty()) continue;
+            if (part.isEmpty()) {
+                continue; // Skip empty parts from consecutive underscores
+            }
+            // Handle acronyms (e.g., ID, URL)
             if (acronyms.contains(part.toUpperCase())) {
                 result.append(part.toUpperCase());
             } else if (i == 0 && !capitalizeFirst) {
+                // First word, no capitalization
                 result.append(part);
             } else {
-                result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+                // Capitalize first letter of subsequent words
+                result.append(Character.toUpperCase(part.charAt(0)));
+                if (part.length() > 1) {
+                    result.append(part.substring(1));
+                }
             }
         }
+
+        // Add back trailing underscore if present
+        if (hasTrailingUnderscore) {
+            result.append("_");
+        }
+
         return result.toString();
     }
 

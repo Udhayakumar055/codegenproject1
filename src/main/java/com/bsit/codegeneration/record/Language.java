@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Language(String languageID, String name, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Language(String languageID, String name, java.time.LocalDateTime lastUpdate, List<Film> films) {
 
     public static class Builder {
 
@@ -9,6 +11,8 @@ public record Language(String languageID, String name, java.time.LocalDateTime l
         private String name;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private List<Film> films;
 
         public Builder languageID(String languageID) {
             this.languageID = languageID;
@@ -25,8 +29,13 @@ public record Language(String languageID, String name, java.time.LocalDateTime l
             return this;
         }
 
+        public Builder films(List<Film> films) {
+            this.films = films;
+            return this;
+        }
+
         public Language build() {
-            return new Language(languageID, name, lastUpdate);
+            return new Language(languageID, name, lastUpdate, films);
         }
     }
 }

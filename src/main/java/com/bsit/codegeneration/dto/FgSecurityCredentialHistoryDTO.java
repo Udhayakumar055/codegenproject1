@@ -1,0 +1,388 @@
+package com.bsit.codegeneration.dto;
+
+public class FgSecurityCredentialHistoryDTO {
+
+    private Long ID;
+
+    private String purposeCode;
+
+    private String partyCode;
+
+    private String partySubTypeCode;
+
+    private String userCode;
+
+    private String userSubTypeCode;
+
+    private String credentialTypeCode;
+
+    private String credentialValue;
+
+    private String userName;
+
+    private String mobileNo;
+
+    private String imeiNo;
+
+    private String device;
+
+    private String deviceID;
+
+    private String deviceBrand;
+
+    private String deviceMfct;
+
+    private String deviceModel;
+
+    private String deviceProduct;
+
+    private String createdOn;
+
+    private Long createdBy;
+
+    private String lastUpdatedOn;
+
+    private Long lastUpdatedBy;
+
+    private String lastAuthorisedOn;
+
+    private Long lastAuthorisedBy;
+
+    private String activeCode;
+
+    private String statusCode;
+
+    public Long getID() {
+        return ID;
+    }
+
+    public void setID(Long ID) {
+        this.ID = ID;
+    }
+
+    public String getPurposeCode() {
+        return purposeCode;
+    }
+
+    public void setPurposeCode(String purposeCode) {
+        this.purposeCode = purposeCode;
+    }
+
+    public String getPartyCode() {
+        return partyCode;
+    }
+
+    public void setPartyCode(String partyCode) {
+        this.partyCode = partyCode;
+    }
+
+    public String getPartySubTypeCode() {
+        return partySubTypeCode;
+    }
+
+    public void setPartySubTypeCode(String partySubTypeCode) {
+        this.partySubTypeCode = partySubTypeCode;
+    }
+
+    public String getUserCode() {
+        return userCode;
+    }
+
+    public void setUserCode(String userCode) {
+        this.userCode = userCode;
+    }
+
+    public String getUserSubTypeCode() {
+        return userSubTypeCode;
+    }
+
+    public void setUserSubTypeCode(String userSubTypeCode) {
+        this.userSubTypeCode = userSubTypeCode;
+    }
+
+    public String getCredentialTypeCode() {
+        return credentialTypeCode;
+    }
+
+    public void setCredentialTypeCode(String credentialTypeCode) {
+        this.credentialTypeCode = credentialTypeCode;
+    }
+
+    public String getCredentialValue() {
+        return credentialValue;
+    }
+
+    public void setCredentialValue(String credentialValue) {
+        this.credentialValue = credentialValue;
+    }
+
+    public String getUserName() {
+        return userName;
+    }
+
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+
+    public String getMobileNo() {
+        return mobileNo;
+    }
+
+    public void setMobileNo(String mobileNo) {
+        this.mobileNo = mobileNo;
+    }
+
+    public String getImeiNo() {
+        return imeiNo;
+    }
+
+    public void setImeiNo(String imeiNo) {
+        this.imeiNo = imeiNo;
+    }
+
+    public String getDevice() {
+        return device;
+    }
+
+    public void setDevice(String device) {
+        this.device = device;
+    }
+
+    public String getDeviceID() {
+        return deviceID;
+    }
+
+    public void setDeviceID(String deviceID) {
+        this.deviceID = deviceID;
+    }
+
+    public String getDeviceBrand() {
+        return deviceBrand;
+    }
+
+    public void setDeviceBrand(String deviceBrand) {
+        this.deviceBrand = deviceBrand;
+    }
+
+    public String getDeviceMfct() {
+        return deviceMfct;
+    }
+
+    public void setDeviceMfct(String deviceMfct) {
+        this.deviceMfct = deviceMfct;
+    }
+
+    public String getDeviceModel() {
+        return deviceModel;
+    }
+
+    public void setDeviceModel(String deviceModel) {
+        this.deviceModel = deviceModel;
+    }
+
+    public String getDeviceProduct() {
+        return deviceProduct;
+    }
+
+    public void setDeviceProduct(String deviceProduct) {
+        this.deviceProduct = deviceProduct;
+    }
+
+    public String getCreatedOn() {
+        return createdOn;
+    }
+
+    public void setCreatedOn(String createdOn) {
+        this.createdOn = createdOn;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public String getLastUpdatedOn() {
+        return lastUpdatedOn;
+    }
+
+    public void setLastUpdatedOn(String lastUpdatedOn) {
+        this.lastUpdatedOn = lastUpdatedOn;
+    }
+
+    public Long getLastUpdatedBy() {
+        return lastUpdatedBy;
+    }
+
+    public void setLastUpdatedBy(Long lastUpdatedBy) {
+        this.lastUpdatedBy = lastUpdatedBy;
+    }
+
+    public String getLastAuthorisedOn() {
+        return lastAuthorisedOn;
+    }
+
+    public void setLastAuthorisedOn(String lastAuthorisedOn) {
+        this.lastAuthorisedOn = lastAuthorisedOn;
+    }
+
+    public Long getLastAuthorisedBy() {
+        return lastAuthorisedBy;
+    }
+
+    public void setLastAuthorisedBy(Long lastAuthorisedBy) {
+        this.lastAuthorisedBy = lastAuthorisedBy;
+    }
+
+    public String getActiveCode() {
+        return activeCode;
+    }
+
+    public void setActiveCode(String activeCode) {
+        this.activeCode = activeCode;
+    }
+
+    public String getStatusCode() {
+        return statusCode;
+    }
+
+    public void setStatusCode(String statusCode) {
+        this.statusCode = statusCode;
+    }
+
+    public static class Builder {
+
+        private FgSecurityCredentialHistoryDTO instance = new FgSecurityCredentialHistoryDTO();;
+
+        public Builder ID(Long ID) {
+            instance.setID(ID);
+            return this;
+        }
+
+        public Builder purposeCode(String purposeCode) {
+            instance.setPurposeCode(purposeCode);
+            return this;
+        }
+
+        public Builder partyCode(String partyCode) {
+            instance.setPartyCode(partyCode);
+            return this;
+        }
+
+        public Builder partySubTypeCode(String partySubTypeCode) {
+            instance.setPartySubTypeCode(partySubTypeCode);
+            return this;
+        }
+
+        public Builder userCode(String userCode) {
+            instance.setUserCode(userCode);
+            return this;
+        }
+
+        public Builder userSubTypeCode(String userSubTypeCode) {
+            instance.setUserSubTypeCode(userSubTypeCode);
+            return this;
+        }
+
+        public Builder credentialTypeCode(String credentialTypeCode) {
+            instance.setCredentialTypeCode(credentialTypeCode);
+            return this;
+        }
+
+        public Builder credentialValue(String credentialValue) {
+            instance.setCredentialValue(credentialValue);
+            return this;
+        }
+
+        public Builder userName(String userName) {
+            instance.setUserName(userName);
+            return this;
+        }
+
+        public Builder mobileNo(String mobileNo) {
+            instance.setMobileNo(mobileNo);
+            return this;
+        }
+
+        public Builder imeiNo(String imeiNo) {
+            instance.setImeiNo(imeiNo);
+            return this;
+        }
+
+        public Builder device(String device) {
+            instance.setDevice(device);
+            return this;
+        }
+
+        public Builder deviceID(String deviceID) {
+            instance.setDeviceID(deviceID);
+            return this;
+        }
+
+        public Builder deviceBrand(String deviceBrand) {
+            instance.setDeviceBrand(deviceBrand);
+            return this;
+        }
+
+        public Builder deviceMfct(String deviceMfct) {
+            instance.setDeviceMfct(deviceMfct);
+            return this;
+        }
+
+        public Builder deviceModel(String deviceModel) {
+            instance.setDeviceModel(deviceModel);
+            return this;
+        }
+
+        public Builder deviceProduct(String deviceProduct) {
+            instance.setDeviceProduct(deviceProduct);
+            return this;
+        }
+
+        public Builder createdOn(String createdOn) {
+            instance.setCreatedOn(createdOn);
+            return this;
+        }
+
+        public Builder createdBy(Long createdBy) {
+            instance.setCreatedBy(createdBy);
+            return this;
+        }
+
+        public Builder lastUpdatedOn(String lastUpdatedOn) {
+            instance.setLastUpdatedOn(lastUpdatedOn);
+            return this;
+        }
+
+        public Builder lastUpdatedBy(Long lastUpdatedBy) {
+            instance.setLastUpdatedBy(lastUpdatedBy);
+            return this;
+        }
+
+        public Builder lastAuthorisedOn(String lastAuthorisedOn) {
+            instance.setLastAuthorisedOn(lastAuthorisedOn);
+            return this;
+        }
+
+        public Builder lastAuthorisedBy(Long lastAuthorisedBy) {
+            instance.setLastAuthorisedBy(lastAuthorisedBy);
+            return this;
+        }
+
+        public Builder activeCode(String activeCode) {
+            instance.setActiveCode(activeCode);
+            return this;
+        }
+
+        public Builder statusCode(String statusCode) {
+            instance.setStatusCode(statusCode);
+            return this;
+        }
+
+        public FgSecurityCredentialHistoryDTO build() {
+            return instance;
+        }
+    }
+}

@@ -3,7 +3,6 @@ package com.bsit.codegeneration.metadata;
 import java.sql.*;
 import java.util.*;
 import java.util.stream.Collectors;
-
 import com.bsit.codegeneration.model.*;
 import com.bsit.codegeneration.parser.DaoGenerator;
 import com.bsit.codegeneration.parser.DtoGenerator;
@@ -24,6 +23,7 @@ public class DbReader {
                                     RepositoryConfig repositoryConfig) throws Exception {
 
         Class.forName(dbConfig.getDriver());
+
         try (Connection conn = DriverManager.getConnection(
                 dbConfig.getUrl(), dbConfig.getUser(), dbConfig.getPassword())) {
 
@@ -34,7 +34,6 @@ public class DbReader {
             ResultSet tables = metaData.getTables(null, schema, "%", tableTypes.toArray(new String[0]));
             Set<String> processedTables = new HashSet<>();
             int count = 0;
-
             Map<String, List<Relationship>> allRelationships = readRelationships(conn, schema);
 
             while (tables.next()) {
@@ -64,7 +63,7 @@ public class DbReader {
 
                 try (ResultSet columns = metaData.getColumns(null, schema, tableName, "%")) {
                     if (recordConfig.isGenerate()) {
-                        RecordGenerator.generateRecord(tableName, columns, dbConfig, target, recordConfig);
+                        RecordGenerator.generateRecord(tableName, columns, dbConfig, target, recordConfig,relationships,reverseRelationships);
                         System.out.println(" Record generated for: " + tableName);
                     }
                 }
@@ -115,43 +114,49 @@ public class DbReader {
                     rs.getString("PKCOLUMN_NAME"),
                     rs.getString("FKCOLUMN_NAME"),
                     true,
-                    Relationship.Type.ONE_TO_MANY, // assuming reverse side is ONE_TO_MANY
-                    null // no join table for one-to-many
+                    Relationship.Type.ONE_TO_MANY,
+                    null
                 ));
             }
         }
         return revRels;
     }
 
-
     private static Map<String, List<Relationship>> readRelationships(Connection connection, String schema) throws SQLException {
         Map<String, List<Relationship>> relationshipMap = new HashMap<>();
         DatabaseMetaData metaData = connection.getMetaData();
-        ResultSet tables = metaData.getTables(null, schema, null, new String[]{"TABLE"});
 
-        Map<String, List<Relationship>> fkRels = new HashMap<>();
-
-        while (tables.next()) {
-            String tableName = tables.getString("TABLE_NAME");
-            ResultSet fks = metaData.getImportedKeys(null, schema, tableName);
-            List<Relationship> currentRels = new ArrayList<>();
-            while (fks.next()) {
-                String pkTable = fks.getString("PKTABLE_NAME");
-                String fkColumn = fks.getString("FKCOLUMN_NAME");
-                String pkColumn = fks.getString("PKCOLUMN_NAME");
-
-                Relationship rel = new Relationship(pkTable, pkColumn, fkColumn, false, Type.MANY_TO_ONE, null);
-                currentRels.add(rel);
-
-                relationshipMap.computeIfAbsent(pkTable, k -> new ArrayList<>())
-                        .add(new Relationship(tableName, pkColumn, fkColumn, true, Type.ONE_TO_MANY, null));
+        // Collect table names first
+        List<String> tableNames = new ArrayList<>();
+        try (ResultSet tables = metaData.getTables(null, schema, null, new String[]{"TABLE"})) {
+            while (tables.next()) {
+                tableNames.add(tables.getString("TABLE_NAME"));
             }
-            if (!currentRels.isEmpty()) fkRels.put(tableName, currentRels);
-            relationshipMap.put(tableName, currentRels);
+        }
+
+        // Process each table
+        Map<String, List<Relationship>> fkRels = new HashMap<>();
+        for (String tableName : tableNames) {
+            try (ResultSet fks = metaData.getImportedKeys(null, schema, tableName)) {
+                List<Relationship> currentRels = new ArrayList<>();
+                while (fks.next()) {
+                    String pkTable = fks.getString("PKTABLE_NAME");
+                    String fkColumn = fks.getString("FKCOLUMN_NAME");
+                    String pkColumn = fks.getString("PKCOLUMN_NAME");
+                    Relationship rel = new Relationship(pkTable, pkColumn, fkColumn, false, Type.MANY_TO_ONE, null);
+                    currentRels.add(rel);
+
+                    relationshipMap.computeIfAbsent(pkTable, k -> new ArrayList<>())
+                            .add(new Relationship(tableName, pkColumn, fkColumn, true, Type.ONE_TO_MANY, null));
+                }
+                if (!currentRels.isEmpty()) {
+                    fkRels.put(tableName, currentRels);
+                }
+                relationshipMap.put(tableName, currentRels);
+            }
         }
 
         // Detect MANY_TO_MANY join tables
-     // Detect MANY_TO_MANY join tables
         for (Map.Entry<String, List<Relationship>> entry : fkRels.entrySet()) {
             String joinTable = entry.getKey();
             List<Relationship> rels = entry.getValue();
@@ -159,15 +164,12 @@ public class DbReader {
                 Relationship r1 = rels.get(0);
                 Relationship r2 = rels.get(1);
 
-                // Create symmetric MANY_TO_MANY relationships (not marked as reverse)
                 relationshipMap.computeIfAbsent(r1.getRelatedTable(), k -> new ArrayList<>())
-                    .add(new Relationship(r2.getRelatedTable(), r2.getPkColumn(), r2.getFkColumn(), false, Type.MANY_TO_MANY, joinTable));
-
+                        .add(new Relationship(r2.getRelatedTable(), r2.getPkColumn(), r2.getFkColumn(), false, Type.MANY_TO_MANY, joinTable));
                 relationshipMap.computeIfAbsent(r2.getRelatedTable(), k -> new ArrayList<>())
-                    .add(new Relationship(r1.getRelatedTable(), r1.getPkColumn(), r1.getFkColumn(), false, Type.MANY_TO_MANY, joinTable));
+                        .add(new Relationship(r1.getRelatedTable(), r1.getPkColumn(), r1.getFkColumn(), false, Type.MANY_TO_MANY, joinTable));
             }
         }
-
 
         return relationshipMap;
     }

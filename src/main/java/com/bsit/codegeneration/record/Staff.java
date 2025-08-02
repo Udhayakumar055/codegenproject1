@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Staff(String staffID, String firstName, String lastName, String addressID, String email, String storeID, String active, String username, String password, java.time.LocalDateTime lastUpdate, String picture) {
+import java.util.List;
+
+public record Staff(String staffID, String firstName, String lastName, String addressID, String email, String storeID, String active, String username, String password, java.time.LocalDateTime lastUpdate, String picture, Address address, Store store, List<Payment> payments, List<Rental> rentals) {
 
     public static class Builder {
 
@@ -25,6 +27,14 @@ public record Staff(String staffID, String firstName, String lastName, String ad
         private java.time.LocalDateTime lastUpdate;
 
         private String picture;
+
+        private Address address;
+
+        private Store store;
+
+        private List<Payment> payments;
+
+        private List<Rental> rentals;
 
         public Builder staffID(String staffID) {
             this.staffID = staffID;
@@ -81,8 +91,28 @@ public record Staff(String staffID, String firstName, String lastName, String ad
             return this;
         }
 
+        public Builder address(Address address) {
+            this.address = address;
+            return this;
+        }
+
+        public Builder store(Store store) {
+            this.store = store;
+            return this;
+        }
+
+        public Builder payments(List<Payment> payments) {
+            this.payments = payments;
+            return this;
+        }
+
+        public Builder rentals(List<Rental> rentals) {
+            this.rentals = rentals;
+            return this;
+        }
+
         public Staff build() {
-            return new Staff(staffID, firstName, lastName, addressID, email, storeID, active, username, password, lastUpdate, picture);
+            return new Staff(staffID, firstName, lastName, addressID, email, storeID, active, username, password, lastUpdate, picture, address, store, payments, rentals);
         }
     }
 }

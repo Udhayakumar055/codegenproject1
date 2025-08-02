@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Category(String categoryID, String name, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Category(String categoryID, String name, java.time.LocalDateTime lastUpdate, List<FilmCategory> filmCategorys) {
 
     public static class Builder {
 
@@ -9,6 +11,8 @@ public record Category(String categoryID, String name, java.time.LocalDateTime l
         private String name;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private List<FilmCategory> filmCategorys;
 
         public Builder categoryID(String categoryID) {
             this.categoryID = categoryID;
@@ -25,8 +29,13 @@ public record Category(String categoryID, String name, java.time.LocalDateTime l
             return this;
         }
 
+        public Builder filmCategorys(List<FilmCategory> filmCategorys) {
+            this.filmCategorys = filmCategorys;
+            return this;
+        }
+
         public Category build() {
-            return new Category(categoryID, name, lastUpdate);
+            return new Category(categoryID, name, lastUpdate, filmCategorys);
         }
     }
 }

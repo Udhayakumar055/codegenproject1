@@ -1,6 +1,8 @@
 package com.bsit.codegeneration.record;
 
-public record Rental(String rentalID, java.time.LocalDateTime rentalDate, String inventoryID, String customerID, java.time.LocalDateTime returnDate, String staffID, java.time.LocalDateTime lastUpdate) {
+import java.util.List;
+
+public record Rental(String rentalID, java.time.LocalDateTime rentalDate, String inventoryID, String customerID, java.time.LocalDateTime returnDate, String staffID, java.time.LocalDateTime lastUpdate, Customer customer, Inventory inventory, Staff staff, List<Payment> payments) {
 
     public static class Builder {
 
@@ -17,6 +19,14 @@ public record Rental(String rentalID, java.time.LocalDateTime rentalDate, String
         private String staffID;
 
         private java.time.LocalDateTime lastUpdate;
+
+        private Customer customer;
+
+        private Inventory inventory;
+
+        private Staff staff;
+
+        private List<Payment> payments;
 
         public Builder rentalID(String rentalID) {
             this.rentalID = rentalID;
@@ -53,8 +63,28 @@ public record Rental(String rentalID, java.time.LocalDateTime rentalDate, String
             return this;
         }
 
+        public Builder customer(Customer customer) {
+            this.customer = customer;
+            return this;
+        }
+
+        public Builder inventory(Inventory inventory) {
+            this.inventory = inventory;
+            return this;
+        }
+
+        public Builder staff(Staff staff) {
+            this.staff = staff;
+            return this;
+        }
+
+        public Builder payments(List<Payment> payments) {
+            this.payments = payments;
+            return this;
+        }
+
         public Rental build() {
-            return new Rental(rentalID, rentalDate, inventoryID, customerID, returnDate, staffID, lastUpdate);
+            return new Rental(rentalID, rentalDate, inventoryID, customerID, returnDate, staffID, lastUpdate, customer, inventory, staff, payments);
         }
     }
 }
